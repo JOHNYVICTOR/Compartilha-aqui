@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compartilhe Aqui - Comunidade de Arquivos e Pastas com Tags</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5',
+                        secondary: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Phosphor Icons -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .drag-over { border: 2px dashed #4f46e5 !important; background-color: rgba(79, 70, 229, 0.05) !important; }
+    </style>
+</head>
+<body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col overflow-hidden">
+
+    <div id="app" class="flex flex-col h-full w-full overflow-hidden" ondragover="event.preventDefault()" ondrop="window.handleGlobalDrop(event)">
+        <!-- Top Navbar -->
+        <header class="h-16 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 flex items-center justify-between shrink-0 select-none shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary text-xl font-bold">
+                    <i class="ph-fill ph-share-network"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight">Compartilhe Aqui</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Repositório com Nuvem & Tags (Até 200MB)</p>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="flex-1 max-w-md mx-4 hidden md:block">
+                <div class="relative">
+                    <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                    <input type="text" id="global-search" placeholder="Pesquisar arquivos, pastas, tags ou autor..." 
+                           class="w-full pl-10 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none transition-all"
+                           oninput="window.handleSearch(event)">
+                </div>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2">
+                <div id="user-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <i class="ph ph-user-circle text-base text-primary"></i>
+                    <span id="current-author-display">Visitante</span>
+                </div>
+                <button onclick="window.promptChangeAuthor()" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Mudar seu Nome de Autor">
+                    <i class="ph ph-identification-card text-lg"></i>
+                </button>
+                <button onclick="window.toggleDarkMode()" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Alternar Tema">
+                    <i id="theme-icon" class="ph ph-moon text-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <div class="flex-1 flex overflow-hidden">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0 transition-all duration-300 overflow-y-auto">
+                <div class="p-4 space-y-1">
+                    <button onclick="window.switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <i class="ph ph-chart-donut text-lg"></i> Dashboard
+                    </button>
+                    <button onclick="window.switchTab('all')" id="nav-all" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-primary/10 text-primary">
+                        <i class="ph-fill ph-house text-lg"></i> Início / Todos
+                    </button>
+                    <button onclick="window.switchTab('tags-overview')" id="nav-tags-overview" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <i class="ph ph-tag text-lg"></i> Visão por Tags
+                    </button>
+                    <button onclick="window.switchTab('favorites')" id="nav-favorites" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <i class="ph ph-star text-lg"></i> Favoritos
+                    </button>
+                    <button onclick="window.switchTab('trash')" id="nav-trash" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <i class="ph ph-trash text-lg"></i> Lixeira
+                    </button>
+                    <button onclick="window.switchTab('history')" id="nav-history" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <i class="ph ph-clock-counter-clockwise text-lg"></i> Histórico
+                    </button>
+                </div>
+
+                <!-- Tags Section in Sidebar -->
+                <div class="px-4 py-2 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tags / Etiquetas</span>
+                        <button onclick="window.openCreateTagModal()" class="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-primary text-sm" title="Criar Nova Tag">
+                            <i class="ph ph-plus-circle font-bold"></i>
+                        </button>
+                    </div>
+                    <div id="sidebar-tags-list" class="space-y-1">
+                        <!-- Dynamic Tags -->
+                    </div>
+                </div>
+
+                <div class="mt-auto p-4 border-t border-slate-200 dark:border-slate-800">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center justify-between mb-1">
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Armazenamento</p>
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-500">Até 200MB</span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden mt-2">
+                            <div id="storage-bar" class="bg-primary h-full w-0 transition-all"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1.5" id="cloud-status-text">Conectado ao Firestore</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 flex flex-col overflow-hidden bg-slate-50/50 dark:bg-slate-950">
+                <!-- Action Bar / Breadcrumbs -->
+                <div class="h-16 px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between shrink-0">
+                    <div id="breadcrumb-container" class="flex items-center gap-2 text-sm font-medium overflow-x-auto py-1">
+                        <!-- Breadcrumbs dynamically injected -->
+                    </div>
+                    
+                    <div class="flex items-center gap-2.5">
+                        <button onclick="window.openCreateFolderModal()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-sm font-medium transition-colors flex items-center gap-1.5">
+                            <i class="ph ph-folder-plus text-base"></i> Nova Pasta
+                        </button>
+                        <button onclick="window.openUploadModal()" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors shadow-sm flex items-center gap-1.5">
+                            <i class="ph ph-upload-simple text-base"></i> Compartilhar Arquivos/Pasta
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Content Grid / Table -->
+                <div id="main-content-scroll" class="flex-1 overflow-y-auto p-6" ondragover="event.preventDefault()">
+                    <div id="content-display-area">
+                        <!-- Dynamic items rendered here -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="custom-modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div id="custom-modal-box" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-200">
+            <!-- Dynamic Modal Content -->
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.State = {
+            currentTab: 'all',
+            currentFolderId: null,
+            selectedTagId: null,
+            searchQuery: '',
+            sortBy: 'name-asc',
+            allFolders: [],
+            allFiles: [],
+            allTags: [],
+            allHistory: [],
+            authorName: localStorage.getItem('compartilhe_author') || '',
+            userId: null,
+            isCloudReady: false
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'compartilhe-aqui-default-v2';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: ""
+        };
+
+        let app, db, auth;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            checkAuthorOnInit();
+            
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        window.State.userId = user.uid;
+                        window.State.isCloudReady = true;
+                        const statusEl = document.getElementById('cloud-status-text');
+                        if (statusEl) statusEl.textContent = 'Nuvem Conectada (Online)';
+                        initFirestoreListeners();
+                    }
+                });
+            } catch (err) {
+                console.error("Erro ao inicializar Firebase, usando modo offline local:", err);
+                loadLocalFallback();
+            }
+        });
+
+        function checkAuthorOnInit() {
+            if (!window.State.authorName) {
+                setTimeout(() => {
+                    window.promptChangeAuthor(true);
+                }, 500);
+            } else {
+                updateAuthorBadge();
+            }
+        }
+
+        function updateAuthorBadge() {
+            const display = document.getElementById('current-author-display');
+            if (display) display.textContent = window.State.authorName || 'Visitante';
+        }
+
+        window.promptChangeAuthor = (mandatory = false) => {
+            window.customModal('Identificação do Autor', `
+                <div class="space-y-4">
+                    <p class="text-sm text-slate-500">Informe seu nome ou apelido para sabermos quem está criando pastas ou compartilhando arquivos.</p>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Seu Nome / Apelido</label>
+                        <input type="text" id="author-input" value="${escapeHtml(window.State.authorName)}" placeholder="ex: Maria Silva, DevMaster" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2">
+                        ${!mandatory ? '<button onclick="window.closeModal()" class="px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>' : ''}
+                        <button onclick="window.saveAuthorSubmit(${mandatory})" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors">Salvar Identificação</button>
+                    </div>
+                </div>`);
+        };
+
+        window.saveAuthorSubmit = (mandatory) => {
+            const input = document.getElementById('author-input');
+            if (!input || !input.value.trim()) {
+                if (mandatory) {
+                    window.showToast('Por favor, informe seu nome para continuar.', 'error');
+                    return;
+                }
+                return;
+            }
+            window.State.authorName = input.value.trim();
+            localStorage.setItem('compartilhe_author', window.State.authorName);
+            updateAuthorBadge();
+            window.closeModal();
+            window.showToast('Identificação salva com sucesso!');
+        };
+
+        function initFirestoreListeners() {
+            if (!db) return;
+
+            const foldersRef = collection(db, 'artifacts', appId, 'public', 'data', 'folders');
+            onSnapshot(foldersRef, (snapshot) => {
+                const loadedFolders = [];
+                snapshot.forEach(docSnap => {
+                    loadedFolders.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                window.State.allFolders = loadedFolders;
+                renderApp();
+            }, (error) => { console.error(error); });
+
+            const filesRef = collection(db, 'artifacts', appId, 'public', 'data', 'files');
+            onSnapshot(filesRef, (snapshot) => {
+                const loadedFiles = [];
+                snapshot.forEach(docSnap => {
+                    loadedFiles.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                window.State.allFiles = loadedFiles;
+                renderApp();
+            }, (error) => { console.error(error); });
+
+            const tagsRef = collection(db, 'artifacts', appId, 'public', 'data', 'tags');
+            onSnapshot(tagsRef, (snapshot) => {
+                const loadedTags = [];
+                snapshot.forEach(docSnap => {
+                    loadedTags.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                window.State.allTags = loadedTags;
+                renderApp();
+            }, (error) => { console.error(error); });
+
+            const historyRef = collection(db, 'artifacts', appId, 'public', 'data', 'history');
+            onSnapshot(historyRef, (snapshot) => {
+                const loadedHistory = [];
+                snapshot.forEach(docSnap => {
+                    loadedHistory.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                window.State.allHistory = loadedHistory.sort((a, b) => b.time - a.time);
+                renderApp();
+            }, (error) => { console.error(error); });
+        }
+
+        function loadLocalFallback() {
+            window.State.allFolders = [];
+            window.State.allFiles = [];
+            window.State.allTags = [
+                { id: 'tag-1', name: 'Importante', color: '#ef4444' },
+                { id: 'tag-2', name: 'Projeto', color: '#3b82f6' },
+                { id: 'tag-3', name: 'Áudio', color: '#10b981' }
+            ];
+            window.State.allHistory = [];
+            const statusEl = document.getElementById('cloud-status-text');
+            if (statusEl) statusEl.textContent = 'Modo Local Ativo';
+            renderApp();
+        }
+
+        function initTheme() {
+            const isDark = localStorage.getItem('compartilhe_theme') === 'dark' || 
+                           (!localStorage.getItem('compartilhe_theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'ph ph-sun text-lg';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('theme-icon').className = 'ph ph-moon text-lg';
+            }
+        }
+
+        window.toggleDarkMode = () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('compartilhe_theme', isDark ? 'dark' : 'light');
+            document.getElementById('theme-icon').className = isDark ? 'ph ph-sun text-lg' : 'ph ph-moon text-lg';
+        };
+
+        window.switchTab = (tab) => {
+            window.State.currentTab = tab;
+            window.State.selectedTagId = null;
+            if (tab !== 'dashboard' && tab !== 'history' && tab !== 'favorites' && tab !== 'trash' && tab !== 'tags-overview') {
+                window.State.currentFolderId = null;
+            }
+            
+            ['dashboard', 'all', 'tags-overview', 'favorites', 'trash', 'history'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                if (!btn) return;
+                if (t === tab) {
+                    btn.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-primary/10 text-primary";
+                } else {
+                    btn.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300";
+                }
+            });
+            renderApp();
+        };
+
+        window.filterByTag = (tagId) => {
+            window.State.selectedTagId = tagId;
+            window.State.currentTab = 'all';
+            window.State.currentFolderId = null;
+            renderApp();
+        };
+
+        window.openFolder = (folderId) => {
+            window.State.currentTab = 'all';
+            window.State.selectedTagId = null;
+            window.State.currentFolderId = folderId;
+            renderApp();
+        };
+
+        window.handleSearch = (e) => {
+            window.State.searchQuery = e.target.value.trim().toLowerCase();
+            renderApp();
+        };
+
+        window.setSortBy = (sortVal) => {
+            window.State.sortBy = sortVal;
+            renderApp();
+        };
+
+        window.renderApp = () => {
+            renderBreadcrumbs();
+            renderSidebarTags();
+            updateStorageBar();
+            const container = document.getElementById('content-display-area');
+            if (!container) return;
+
+            if (window.State.currentTab === 'dashboard') {
+                renderDashboardView(container);
+                return;
+            }
+
+            if (window.State.currentTab === 'history') {
+                renderHistoryView(container);
+                return;
+            }
+
+            if (window.State.currentTab === 'tags-overview') {
+                renderTagsOverviewView(container);
+                return;
+            }
+
+            let folders = window.State.allFolders.filter(f => {
+                if (f.inTrash) return window.State.currentTab === 'trash';
+                if (window.State.currentTab === 'favorites') return f.favorites && f.favorites.length > 0;
+                if (window.State.selectedTagId) return f.tagIds && f.tagIds.includes(window.State.selectedTagId);
+                return f.parentId === window.State.currentFolderId;
+            });
+
+            let files = window.State.allFiles.filter(f => {
+                if (f.inTrash) return window.State.currentTab === 'trash';
+                if (window.State.currentTab === 'favorites') return f.favorites && f.favorites.length > 0;
+                if (window.State.selectedTagId) return f.tagIds && f.tagIds.includes(window.State.selectedTagId);
+                return f.parentId === window.State.currentFolderId;
+            });
+
+            if (window.State.searchQuery) {
+                const q = window.State.searchQuery;
+                folders = window.State.allFolders.filter(f => f.name.toLowerCase().includes(q) || (f.author && f.author.toLowerCase().includes(q)));
+                files = window.State.allFiles.filter(f => f.name.toLowerCase().includes(q) || (f.author && f.author.toLowerCase().includes(q)));
+            }
+
+            // Sorting
+            const sortFn = (a, b) => {
+                if (window.State.sortBy === 'name-asc') return a.name.localeCompare(b.name);
+                if (window.State.sortBy === 'name-desc') return b.name.localeCompare(a.name);
+                if (window.State.sortBy === 'date-desc') return (b.createdAt || b.uploadedAt || 0) - (a.createdAt || a.uploadedAt || 0);
+                if (window.State.sortBy === 'size-desc') return (b.size || 0) - (a.size || 0);
+                return 0;
+            };
+            folders.sort(sortFn);
+            files.sort(sortFn);
+
+            let html = `
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold">
+                            ${window.State.currentTab === 'favorites' ? '⭐ Favoritos' : window.State.currentTab === 'trash' ? '🗑️ Lixeira' : window.State.selectedTagId ? '🏷️ Tag Selecionada' : window.State.currentFolderId ? '📁 Conteúdo da Pasta' : '🏠 Início / Todos'}
+                        </h2>
+                        <p class="text-xs text-slate-500">${folders.length} pasta(s), ${files.length} arquivo(s)</p>
+                    </div>
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <select onchange="window.setSortBy(this.value)" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs font-medium outline-none">
+                            <option value="name-asc" ${window.State.sortBy === 'name-asc' ? 'selected' : ''}>Nome (A-Z)</option>
+                            <option value="name-desc" ${window.State.sortBy === 'name-desc' ? 'selected' : ''}>Nome (Z-A)</option>
+                            <option value="date-desc" ${window.State.sortBy === 'date-desc' ? 'selected' : ''}>Mais Recentes</option>
+                            <option value="size-desc" ${window.State.sortBy === 'size-desc' ? 'selected' : ''}>Maior Tamanho</option>
+                        </select>
+                    </div>
+                </div>`;
+
+            if (folders.length === 0 && files.length === 0) {
+                html += `
+                    <div class="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl" ondragover="event.preventDefault()">
+                        <div class="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-3xl mb-4">
+                            <i class="ph ph-folder-open"></i>
+                        </div>
+                        <h3 class="text-base font-semibold text-slate-700 dark:text-slate-300 mb-1">Esta pasta está vazia</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-6">Arraste arquivos e pastas para cá, ou clique no botão abaixo para compartilhar.</p>
+                        <div class="flex gap-3">
+                            <button onclick="window.openCreateFolderModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-xl text-sm font-medium transition-colors">Nova Pasta</button>
+                            <button onclick="window.openUploadModal()" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors shadow-sm">Compartilhar Arquivos</button>
+                        </div>
+                    </div>`;
+            } else {
+                html += `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">`;
+
+                folders.forEach(f => {
+                    const tagObj = f.tagIds && f.tagIds.length > 0 ? window.State.allTags.find(t => t.id === f.tagIds[0]) : null;
+                    html += `
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-primary transition-all group relative cursor-pointer"
+                             draggable="true" ondragstart="window.dragStartFolder(event, '${f.id}')" ondragover="event.preventDefault()" ondrop="window.dropOnFolder(event, '${f.id}')" ondblclick="window.openFolder('${f.id}')">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-xl shrink-0">
+                                    <i class="ph-fill ph-folder"></i>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="window.toggleFavoriteFolder('${f.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-colors">
+                                        <i class="ph ${f.favorites && f.favorites.length > 0 ? 'ph-star-fill text-amber-500' : 'ph-star'}"></i>
+                                    </button>
+                                    <button onclick="window.deleteFolder('${f.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition-colors">
+                                        <i class="ph ph-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div onclick="window.openFolder('${f.id}')">
+                                <h4 class="font-bold text-sm truncate mb-1" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</h4>
+                                <p class="text-xs text-slate-400 flex items-center gap-1"><span>Por ${escapeHtml(f.author || 'Anônimo')}</span></p>
+                            </div>
+                            ${tagObj ? `<div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: ${tagObj.color}"></span><span class="text-[10px] font-medium text-slate-500">${escapeHtml(tagObj.name)}</span></div>` : ''}
+                        </div>`;
+                });
+
+                files.forEach(f => {
+                    const tagObj = f.tagIds && f.tagIds.length > 0 ? window.State.allTags.find(t => t.id === f.tagIds[0]) : null;
+                    html += `
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-primary transition-all group relative"
+                             draggable="true" ondragstart="window.dragStartFile(event, '${f.id}')">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl shrink-0">
+                                    <i class="ph-fill ph-file"></i>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="window.toggleFavoriteFile('${f.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-colors">
+                                        <i class="ph ${f.favorites && f.favorites.length > 0 ? 'ph-star-fill text-amber-500' : 'ph-star'}"></i>
+                                    </button>
+                                    <button onclick="window.downloadFile('${f.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary transition-colors" title="Baixar">
+                                        <i class="ph ph-download-simple"></i>
+                                    </button>
+                                    <button onclick="window.deleteFile('${f.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition-colors">
+                                        <i class="ph ph-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm truncate mb-1" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</h4>
+                                <p class="text-xs text-slate-400">${(f.size/1024/1024).toFixed(1)} MB • Por ${escapeHtml(f.author || 'Anônimo')}</p>
+                            </div>
+                            ${tagObj ? `<div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: ${tagObj.color}"></span><span class="text-[10px] font-medium text-slate-500">${escapeHtml(tagObj.name)}</span></div>` : ''}
+                        </div>`;
+                });
+
+                html += `</div>`;
+            }
+
+            container.innerHTML = html;
+        };
+
+        function renderBreadcrumbs() {
+            const container = document.getElementById('breadcrumb-container');
+            if (!container) return;
+
+            let html = `<button onclick="window.openFolder(null)" class="text-slate-600 dark:text-slate-300 hover:text-primary font-semibold flex items-center gap-1"><i class="ph ph-house text-base"></i> Início</button>`;
+            
+            if (window.State.currentFolderId) {
+                const path = [];
+                let currId = window.State.currentFolderId;
+                while (currId) {
+                    const f = window.State.allFolders.find(x => x.id === currId);
+                    if (!f) break;
+                    path.unshift(f);
+                    currId = f.parentId;
+                }
+
+                path.forEach(folder => {
+                    html += `<i class="ph ph-caret-right text-slate-400 text-xs"></i>`;
+                    html += `<button onclick="window.openFolder('${folder.id}')" class="text-slate-600 dark:text-slate-300 hover:text-primary font-medium truncate max-w-[120px]">${escapeHtml(folder.name)}</button>`;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderSidebarTags() {
+            const container = document.getElementById('sidebar-tags-list');
+            if (!container) return;
+
+            if (window.State.allTags.length === 0) {
+                container.innerHTML = `<p class="text-[11px] text-slate-400 px-2 py-1">Nenhuma tag criada.</p>`;
+                return;
+            }
+
+            container.innerHTML = window.State.allTags.map(tag => {
+                const isSelected = window.State.selectedTagId === tag.id;
+                return `
+                    <button onclick="window.filterByTag('${tag.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${isSelected ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${tag.color}"></span>
+                            <span class="truncate">${escapeHtml(tag.name)}</span>
+                        </div>
+                    </button>`;
+            }).join('');
+        }
+
+        function updateStorageBar() {
+            const bar = document.getElementById('storage-bar');
+            if (!bar) return;
+            const totalBytes = window.State.allFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+            const maxBytes = 200 * 1024 * 1024; // 200 MB
+            const pct = Math.min(100, (totalBytes / maxBytes) * 100);
+            bar.style.width = `${pct}%`;
+        }
+
+        function renderDashboardView(container) {
+            const totalFiles = window.State.allFiles.length;
+            const totalFolders = window.State.allFolders.length;
+            const totalBytes = window.State.allFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+
+            container.innerHTML = `
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <h2 class="text-xl font-bold flex items-center gap-2"><i class="ph ph-chart-donut text-primary"></i> Dashboard de Armazenamento</h2>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Total de Arquivos</p>
+                            <p class="text-2xl font-bold text-primary">${totalFiles}</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Total de Pastas</p>
+                            <p class="text-2xl font-bold text-amber-500">${totalFolders}</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Espaço Utilizado</p>
+                            <p class="text-2xl font-bold text-emerald-500">${(totalBytes/1024/1024).toFixed(2)} MB <span class="text-xs font-normal text-slate-400">/ 200 MB</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm">
+                        <h3 class="font-bold text-base mb-4">Atividades Recentes na Comunidade</h3>
+                        <div class="space-y-3">
+                            ${window.State.allHistory.slice(0, 5).map(h => `
+                                <div class="flex items-center justify-between text-xs py-2 border-b border-slate-100 dark:border-slate-800 last:border-none">
+                                    <span class="font-medium"><strong class="text-primary">${escapeHtml(h.author)}</strong> ${h.action} o(a) ${h.type} "${escapeHtml(h.name)}"</span>
+                                    <span class="text-slate-400">${new Date(h.time).toLocaleTimeString('pt-BR')}</span>
+                                </div>
+                            `).join('') || '<p class="text-xs text-slate-400">Nenhuma atividade registrada.</p>'}
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function renderHistoryView(container) {
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-4">
+                    <h2 class="text-lg font-bold mb-4 flex items-center gap-2"><i class="ph ph-clock-counter-clockwise text-primary"></i> Histórico de Atividades</h2>
+                    ${window.State.allHistory.length === 0 ? '<p class="text-sm text-slate-400">Nenhuma atividade recente.</p>' : ''}
+                    <div class="space-y-3">
+                        ${window.State.allHistory.map(h => `
+                            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl flex items-center justify-between shadow-sm">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                                        <i class="ph ph-activity"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium"><span class="font-semibold text-primary">${escapeHtml(h.author || 'Alguém')}</span> ${h.action} o(a) ${h.type} <span class="font-semibold">"${escapeHtml(h.name)}"</span></p>
+                                        <p class="text-xs text-slate-400">${new Date(h.time).toLocaleString('pt-BR')}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderTagsOverviewView(container) {
+            if (window.State.allTags.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-16 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl mb-4">
+                            <i class="ph ph-tag"></i>
+                        </div>
+                        <h3 class="text-base font-semibold text-slate-700 dark:text-slate-300 mb-1">Nenhuma tag cadastrada</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-6">Crie tags na barra lateral para organizar seus arquivos e pastas.</p>
+                        <button onclick="window.openCreateTagModal()" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors shadow-sm">
+                            Criar Nova Tag
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            let html = '<div class="max-w-5xl mx-auto space-y-8"><h2 class="text-xl font-bold flex items-center gap-2"><i class="ph ph-tag text-primary"></i> Visão Geral por Tags</h2>';
+
+            window.State.allTags.forEach(tag => {
+                const tagFolders = window.State.allFolders.filter(f => !f.inTrash && f.tagIds && f.tagIds.includes(tag.id));
+                const tagFiles = window.State.allFiles.filter(f => !f.inTrash && f.tagIds && f.tagIds.includes(tag.id));
+
+                html += `
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-4 h-4 rounded-full shadow-sm" style="background-color: ${tag.color}"></span>
+                                <h3 class="font-bold text-base">${escapeHtml(tag.name)}</h3>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${tagFolders.length + tagFiles.length} item(ns)</span>
+                            </div>
+                            <button onclick="window.filterByTag('${tag.id}')" class="text-xs font-medium text-primary hover:underline">Ver na listagem</button>
+                        </div>`;
+
+                if (tagFolders.length === 0 && tagFiles.length === 0) {
+                    html += `<p class="text-xs text-slate-400 italic">Nenhum arquivo ou pasta vinculado a esta tag.</p>`;
+                } else {
+                    html += `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">`;
+                    
+                    tagFolders.forEach(folder => {
+                        html += `
+                            <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-xl p-3 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                                        <i class="ph-fill ph-folder"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold truncate">${escapeHtml(folder.name)}</p>
+                                        <p class="text-[10px] text-slate-400">Pasta • ${escapeHtml(folder.author || 'Anônimo')}</p>
+                                    </div>
+                                </div>
+                                <button onclick="window.openFolder('${folder.id}')" class="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-400 hover:text-primary"><i class="ph ph-arrow-right"></i></button>
+                            </div>`;
+                    });
+
+                    tagFiles.forEach(file => {
+                        html += `
+                            <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-xl p-3 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                        <i class="ph-fill ph-file"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold truncate" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</p>
+                                        <p class="text-[10px] text-slate-400">Arquivo • ${(file.size/1024/1024).toFixed(1)} MB</p>
+                                    </div>
+                                </div>
+                                <button onclick="window.downloadFile('${file.id}')" class="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-400 hover:text-primary"><i class="ph ph-download-simple"></i></button>
+                            </div>`;
+                    });
+
+                    html += `</div>`;
+                }
+
+                html += `</div>`;
+            });
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        window.customModal = (title, bodyHtml) => {
+            const backdrop = document.getElementById('custom-modal-backdrop');
+            const box = document.getElementById('custom-modal-box');
+            if (!backdrop || !box) return;
+
+            box.innerHTML = `
+                <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <h3 class="font-bold text-lg">${escapeHtml(title)}</h3>
+                    <button onclick="window.closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-colors">
+                        <i class="ph ph-x"></i>
+                    </button>
+                </div>
+                <div class="p-6 max-h-[70vh] overflow-y-auto">
+                    ${bodyHtml}
+                </div>`;
+
+            backdrop.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.remove('scale-95', 'opacity-0');
+                box.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        };
+
+        window.closeModal = () => {
+            const backdrop = document.getElementById('custom-modal-backdrop');
+            const box = document.getElementById('custom-modal-box');
+            if (!backdrop || !box) return;
+
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 200);
+        };
+
+        window.showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2.5 transition-all transform translate-y-2 opacity-0 ${
+                type === 'error' ? 'bg-rose-500 text-white border-rose-600' : 'bg-slate-900 text-white border-slate-800 dark:bg-white dark:text-slate-900'
+            }`;
+            toast.innerHTML = `<i class="ph ${type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'} text-lg"></i> ${escapeHtml(message)}`;
+            
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-y-2', 'opacity-0'); }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 200);
+            }, 3000);
+        };
+
+        window.openCreateTagModal = () => {
+            window.customModal('Criar Nova Tag', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome da Tag</label>
+                        <input type="text" id="tag-name-input" placeholder="ex: Urgente, Músicas, Estudos" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Cor da Tag</label>
+                        <input type="color" id="tag-color-input" value="#4f46e5" class="w-full h-10 px-2 bg-slate-100 dark:bg-slate-800 border-none rounded-xl cursor-pointer">
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button onclick="window.closeModal()" class="px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>
+                        <button onclick="window.createTagSubmit()" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors">Criar Tag</button>
+                    </div>
+                </div>`);
+        };
+
+        window.createTagSubmit = async () => {
+            const nameInput = document.getElementById('tag-name-input');
+            const colorInput = document.getElementById('tag-color-input');
+            if (!nameInput || !nameInput.value.trim()) return;
+
+            const tagId = 'tag-' + Date.now();
+            const newTag = {
+                id: tagId,
+                name: nameInput.value.trim(),
+                color: colorInput ? colorInput.value : '#4f46e5'
+            };
+
+            try {
+                if (db) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tags', tagId), newTag);
+                } else {
+                    window.State.allTags.push(newTag);
+                }
+                window.closeModal();
+                renderApp();
+                showToast('Tag criada com sucesso!');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao criar tag.', 'error');
+            }
+        };
+
+        window.openCreateFolderModal = () => {
+            window.customModal('Criar Nova Pasta', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome da Pasta</label>
+                        <input type="text" id="new-folder-name" placeholder="ex: Áudios e Gravações" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Vincular Tags</label>
+                        <div class="space-y-1.5 max-h-36 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+                            ${window.State.allTags.length === 0 ? '<p class="text-xs text-slate-400">Nenhuma tag cadastrada.</p>' : ''}
+                            ${window.State.allTags.map(tag => `
+                                <label class="flex items-center gap-2 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
+                                    <input type="checkbox" data-create-tag-id="${tag.id}" class="w-4 h-4 text-primary rounded focus:ring-primary">
+                                    <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${tag.color}"></span>
+                                    <span class="text-xs font-medium">${escapeHtml(tag.name)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Seu Nome / Autor</label>
+                        <input type="text" id="new-folder-author" value="${escapeHtml(window.State.authorName)}" placeholder="ex: Maria Silva" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button onclick="window.closeModal()" class="px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>
+                        <button onclick="window.createFolderSubmit()" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors">Criar Pasta</button>
+                    </div>
+                </div>`);
+        };
+
+        window.createFolderSubmit = async () => {
+            const nameInput = document.getElementById('new-folder-name');
+            const authorInput = document.getElementById('new-folder-author');
+            if (!nameInput || !nameInput.value.trim()) return;
+
+            const name = nameInput.value.trim();
+            const author = authorInput ? authorInput.value.trim() : '';
+            if (!author) {
+                window.showToast('Por favor, informe seu nome para continuar.', 'error');
+                return;
+            }
+            window.State.authorName = author;
+            localStorage.setItem('compartilhe_author', author);
+            updateAuthorBadge();
+
+            const folderId = 'f-' + Date.now();
+            const selectedTagIds = [];
+            document.querySelectorAll('#custom-modal-box input[data-create-tag-id]').forEach(cb => {
+                if (cb.checked) {
+                    selectedTagIds.push(cb.getAttribute('data-create-tag-id'));
+                }
+            });
+
+            const newFolder = {
+                id: folderId,
+                name: name,
+                author: author,
+                parentId: window.State.currentFolderId,
+                favorites: [],
+                tagIds: selectedTagIds,
+                inTrash: false,
+                createdAt: Date.now()
+            };
+
+            try {
+                if (db) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'folders', folderId), newFolder);
+                    const historyId = 'h-' + Date.now();
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'history', historyId), {
+                        id: historyId, author: author, action: 'criou', name: name, type: 'pasta', time: Date.now()
+                    });
+                } else {
+                    window.State.allFolders.push(newFolder);
+                }
+                window.closeModal();
+                renderApp();
+                showToast('Pasta criada com sucesso!');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao criar pasta.', 'error');
+            }
+        };
+
+        let pendingFilesToUpload = [];
+
+        window.openUploadModal = () => {
+            pendingFilesToUpload = [];
+            window.customModal('Compartilhar Arquivos ou Pasta Inteira (Até 200MB)', `
+                <div class="space-y-4">
+                    <p class="text-sm text-slate-500">Envie arquivos individuais ou pastas inteiras (suporta arquivos de áudio e documentos de até 200MB).</p>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-4 text-center bg-slate-50 dark:bg-slate-900/50 hover:border-primary transition-colors cursor-pointer flex flex-col items-center justify-center" onclick="document.getElementById('file-input').click()">
+                            <i class="ph ph-file-arrow-up text-3xl text-slate-400 mb-1"></i>
+                            <span class="text-xs font-medium">Selecionar Arquivos</span>
+                        </div>
+                        <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-4 text-center bg-slate-50 dark:bg-slate-900/50 hover:border-primary transition-colors cursor-pointer flex flex-col items-center justify-center" onclick="document.getElementById('folder-input').click()">
+                            <i class="ph ph-folder-notch-plus text-3xl text-slate-400 mb-1"></i>
+                            <span class="text-xs font-medium">Importar Pasta Inteira</span>
+                        </div>
+                    </div>
+                    <input type="file" id="file-input" multiple class="hidden" onchange="window.handleFileSelect(event)">
+                    <input type="file" id="folder-input" webkitdirectory directory multiple class="hidden" onchange="window.handleFileSelect(event)">
+
+                    <div id="upload-preview" class="space-y-1.5 text-sm max-h-32 overflow-y-auto"></div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Vincular Tags</label>
+                        <div class="space-y-1.5 max-h-32 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+                            ${window.State.allTags.length === 0 ? '<p class="text-xs text-slate-400">Nenhuma tag cadastrada.</p>' : ''}
+                            ${window.State.allTags.map(tag => `
+                                <label class="flex items-center gap-2 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
+                                    <input type="checkbox" data-upload-tag-id="${tag.id}" class="w-4 h-4 text-primary rounded focus:ring-primary">
+                                    <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${tag.color}"></span>
+                                    <span class="text-xs font-medium">${escapeHtml(tag.name)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Seu Nome / Autor</label>
+                        <input type="text" id="upload-author" value="${escapeHtml(window.State.authorName)}" placeholder="ex: Carlos Silva" class="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button onclick="window.closeModal()" class="px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>
+                        <button onclick="window.processUpload()" id="btn-upload" class="px-4 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50" disabled>Enviar para Comunidade</button>
+                    </div>
+                </div>`);
+        };
+
+        window.handleFileSelect = (e) => {
+            pendingFilesToUpload = Array.from(e.target.files);
+            const container = document.getElementById('upload-preview');
+            const btn = document.getElementById('btn-upload');
+            if (!container || !btn) return;
+
+            if (pendingFilesToUpload.length === 0) {
+                container.innerHTML = '';
+                btn.disabled = true;
+                return;
+            }
+
+            const maxLimitBytes = 200 * 1024 * 1024; // 200MB
+            const oversized = pendingFilesToUpload.filter(f => f.size > maxLimitBytes);
+            if (oversized.length > 0) {
+                window.showToast('Alguns arquivos excedem o limite de 200MB.', 'error');
+            }
+
+            btn.disabled = false;
+            container.innerHTML = `<p class="text-xs font-semibold text-slate-400">${pendingFilesToUpload.length} item(ns) selecionado(s):</p>` +
+                pendingFilesToUpload.slice(0, 5).map(f => {
+                    const pathName = f.webkitRelativePath || f.name;
+                    return `<div class="bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl text-xs truncate flex justify-between items-center"><span><i class="ph ph-file mr-1"></i>${escapeHtml(pathName)}</span><span class="text-[10px] text-slate-400">${(f.size/1024/1024).toFixed(1)} MB</span></div>`;
+                }).join('') +
+                (pendingFilesToUpload.length > 5 ? `<div class="text-xs text-slate-400 italic">E mais ${pendingFilesToUpload.length - 5} arquivos...</div>` : '');
+        };
+
+        window.handleGlobalDrop = async (e) => {
+            e.preventDefault();
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                const droppedFiles = Array.from(e.dataTransfer.files);
+                const author = window.State.authorName || prompt("Informe seu nome para compartilhar:") || "Anônimo";
+                window.State.authorName = author;
+                localStorage.setItem('compartilhe_author', author);
+                updateAuthorBadge();
+                await processUploadedFileList(droppedFiles, window.State.currentFolderId, author, []);
+            }
+        };
+
+        window.processUpload = async () => {
+            const btn = document.getElementById('btn-upload');
+            const authorInput = document.getElementById('upload-author');
+            const author = authorInput ? authorInput.value.trim() : '';
+
+            if (!author) {
+                window.showToast('Por favor, informe seu nome para continuar.', 'error');
+                return;
+            }
+            window.State.authorName = author;
+            localStorage.setItem('compartilhe_author', author);
+            updateAuthorBadge();
+
+            const selectedTagIds = [];
+            document.querySelectorAll('#custom-modal-box input[data-upload-tag-id]').forEach(cb => {
+                if (cb.checked) {
+                    selectedTagIds.push(cb.getAttribute('data-upload-tag-id'));
+                }
+            });
+
+            if (btn) {
+                btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Enviando...';
+                btn.disabled = true;
+            }
+
+            try {
+                await processUploadedFileList(pendingFilesToUpload, window.State.currentFolderId, author, selectedTagIds);
+                window.closeModal();
+                renderApp();
+                showToast('Arquivos e pastas enviados com sucesso!');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao enviar arquivos.', 'error');
+                if (btn) {
+                    btn.innerHTML = 'Enviar para Comunidade';
+                    btn.disabled = false;
+                }
+            }
+        };
+
+        async function processUploadedFileList(filesList, parentId, author, tagIds = []) {
+            const maxLimitBytes = 200 * 1024 * 1024;
+            const folderMap = new Map();
+
+            for (const file of filesList) {
+                if (file.size > maxLimitBytes) {
+                    window.showToast(`Arquivo ${file.name} é maior que 200MB.`, 'error');
+                    continue;
+                }
+
+                let currentParent = parentId;
+                const relPath = file.webkitRelativePath;
+
+                if (relPath) {
+                    const parts = relPath.split('/');
+                    parts.pop();
+                    let accumulatedPath = '';
+                    for (const part of parts) {
+                        accumulatedPath = accumulatedPath ? accumulatedPath + '/' + part : part;
+                        if (!folderMap.has(accumulatedPath)) {
+                            let existing = window.State.allFolders.find(f => f.name === part && f.parentId === currentParent && !f.inTrash);
+                            if (existing) {
+                                folderMap.set(accumulatedPath, existing.id);
+                                currentParent = existing.id;
+                            } else {
+                                const newFolderId = 'f-' + Date.now() + Math.random().toString(36).substr(2, 4);
+                                const newFolder = {
+                                    id: newFolderId,
+                                    name: part,
+                                    author: author,
+                                    parentId: currentParent,
+                                    favorites: [],
+                                    tagIds: tagIds,
+                                    inTrash: false,
+                                    createdAt: Date.now()
+                                };
+                                folderMap.set(accumulatedPath, newFolderId);
+                                if (db) {
+                                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'folders', newFolderId), newFolder);
+                                } else {
+                                    window.State.allFolders.push(newFolder);
+                                }
+                                currentParent = newFolderId;
+                            }
+                        } else {
+                            currentParent = folderMap.get(accumulatedPath);
+                        }
+                    }
+                }
+
+                const base64Data = await blobToBase64(file);
+                const fileId = 'file-' + Date.now() + Math.random().toString(36).substr(2, 5);
+                const newFile = {
+                    id: fileId,
+                    name: file.name,
+                    size: file.size,
+                    type: file.type || 'application/octet-stream',
+                    data: base64Data,
+                    author: author,
+                    parentId: currentParent,
+                    favorites: [],
+                    tagIds: tagIds,
+                    inTrash: false,
+                    uploadedAt: Date.now()
+                };
+
+                if (db) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'files', fileId), newFile);
+                    const historyId = 'h-' + Date.now();
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'history', historyId), {
+                        id: historyId, author: author, action: 'compartilhou', name: file.name, type: 'arquivo', time: Date.now()
+                    });
+                } else {
+                    window.State.allFiles.push(newFile);
+                }
+            }
+        }
+
+        window.dragStartFile = (e, fileId) => {
+            e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'file', id: fileId }));
+        };
+
+        window.dragStartFolder = (e, folderId) => {
+            e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'folder', id: folderId }));
+        };
+
+        window.dropOnFolder = async (e, targetFolderId) => {
+            e.preventDefault();
+            e.stopPropagation();
+            try {
+                const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                if (data.type === 'file') {
+                    const file = window.State.allFiles.find(f => f.id === data.id);
+                    if (file && file.parentId !== targetFolderId) {
+                        file.parentId = targetFolderId;
+                        if (db) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'files', file.id), file);
+                        }
+                        renderApp();
+                        showToast('Arquivo movido com sucesso!');
+                    }
+                } else if (data.type === 'folder') {
+                    if (data.id === targetFolderId) return;
+                    const folder = window.State.allFolders.find(f => f.id === data.id);
+                    if (folder && folder.parentId !== targetFolderId) {
+                        folder.parentId = targetFolderId;
+                        if (db) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'folders', folder.id), folder);
+                        }
+                        renderApp();
+                        showToast('Pasta movida com sucesso!');
+                    }
+                }
+            } catch(err) {
+                console.error(err);
+            }
+        };
+
+        window.downloadFile = (fileId) => {
+            const file = window.State.allFiles.find(f => f.id === fileId);
+            if (!file || !file.data) return;
+
+            const a = document.createElement('a');
+            a.href = file.data;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Baixando ${file.name}...`);
+        };
+
+        window.toggleFavoriteFolder = async (id) => {
+            const f = window.State.allFolders.find(x => x.id === id);
+            if (!f) return;
+            f.favorites = f.favorites && f.favorites.length > 0 ? [] : ['fav'];
+            if (db) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'folders', id), f);
+            }
+            renderApp();
+        };
+
+        window.toggleFavoriteFile = async (id) => {
+            const f = window.State.allFiles.find(x => x.id === id);
+            if (!f) return;
+            f.favorites = f.favorites && f.favorites.length > 0 ? [] : ['fav'];
+            if (db) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'files', id), f);
+            }
+            renderApp();
+        };
+
+        window.deleteFolder = async (id) => {
+            const f = window.State.allFolders.find(x => x.id === id);
+            if (!f) return;
+            f.inTrash = true;
+            if (db) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'folders', id), f);
+            }
+            renderApp();
+            showToast('Pasta movida para a lixeira.');
+        };
+
+        window.deleteFile = async (id) => {
+            const f = window.State.allFiles.find(x => x.id === id);
+            if (!f) return;
+            f.inTrash = true;
+            if (db) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'files', id), f);
+            }
+            renderApp();
+            showToast('Arquivo movido para a lixeira.');
+        };
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
